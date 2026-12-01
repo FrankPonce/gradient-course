@@ -163,7 +163,7 @@
     if (c.k === "code") { const ta = $(".code-box", h); ta.addEventListener("keydown", (e) => { if (e.key === "Tab") { e.preventDefault(); const a = ta.selectionStart; ta.setRangeText("  ", a, ta.selectionEnd, "end"); } }); }
     if (c.k === "num") { const inp = $(".numin input", h); inp.addEventListener("input", () => (go().disabled = !inp.value.trim())); setTimeout(() => inp.focus({ preventScroll: true }), 60); }
     if (c.k === "nums") { const ins = Array.from(h.querySelectorAll(".nums input")); ins.forEach((inp) => inp.addEventListener("input", () => (go().disabled = ins.some((x) => !x.value.trim())))); }
-    window.scrollTo(0, 0);
+    if (GR.typeset) GR.typeset(h); window.scrollTo(0, 0);
   };
   const codeLang = (c) => { const pref = localStorage.getItem("gradient.codelang") || "py"; return c.v[pref] ? pref : c.v.py ? "py" : "js"; };
   const go = () => $(".ln-go", host());
@@ -215,7 +215,7 @@
     const foot = $(".ln-foot", h); foot.classList.add(ok ? "ok" : "bad");
     $(".ln-verdict", h).innerHTML = `<span class="vstamp">${ok ? "Correct" : "Missed"}</span><div class="vtext">${ok ? `<b>${pickOne(PRAISE)}</b>` : c.k === "match" ? "<b>Mismatched pairs cost a life.</b>" : `<b>Answer:</b> ${answerText(c)}`}${c.why ? `<span>${c.why}</span>` : ""}</div>`;
     $(".ln-top", h).outerHTML = top(); if (!ok && $(".lives", h)) $(".lives", h).classList.add("hit");
-    const b = go(); b.disabled = false; b.textContent = "Continue"; b.focus({ preventScroll: true });
+    if (GR.typeset) GR.typeset($(".ln-verdict", h)); const b = go(); b.disabled = false; b.textContent = "Continue"; b.focus({ preventScroll: true });
   };
   const next = () => {
     if (R.lives <= 0) return outOfLives();

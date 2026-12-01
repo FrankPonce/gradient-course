@@ -23,6 +23,12 @@
   K.fig = (s) => `<div class="ex-fig">${s}</div>`;
   K.f = (s) => `<div class="ex-f">${s}</div>`;
   K.note = (s) => `<div class="ex-note">${s}</div>`;
+  /* real math: D`…` is a display equation, I`…` inline. Both are tagged templates over String.raw,
+     so LaTeX backslashes are written once. Use \lt / \gt instead of < >, since the text goes through innerHTML.
+     KaTeX (loaded from the CDN in the HTML) typesets them; GR.typeset is called by the session runner and the hub. */
+  K.D = (s, ...v) => `<div class="ex-m">\\[${String.raw(s, ...v)}\\]</div>`;
+  K.I = (s, ...v) => `\\(${String.raw(s, ...v)}\\)`;
+  GR.typeset = (el) => { if (!el || !window.renderMathInElement) return; try { window.renderMathInElement(el, { delimiters: [{ left: "\\[", right: "\\]", display: true }, { left: "\\(", right: "\\)", display: false }], throwOnError: false }); } catch (e) { console.error(e); } };
   K.table = (head, rows) => `<table class="ex-t"><tr>${head.map((h) => `<th>${h}</th>`).join("")}</tr>${rows.map((rw) => `<tr>${rw.map((c, i) => (i === 0 ? `<th>${c}</th>` : `<td>${c}</td>`)).join("")}</tr>`).join("")}</table>`;
   /* a few wrong numbers near the right one, for multiple choice */
   K.near = (rng, v, d = 3, n = 3) => { const out = new Set([r(v, d)]), tries = [v * 1.5, v * 0.6, 1 - v, v + 0.1, v - 0.1, v * 2, v / 2, v + 0.05]; rng.shuffle(tries).forEach((x) => { if (out.size <= n && x > 0 && x < 1 && Math.abs(x - v) > 0.01) out.add(r(x, d)); }); while (out.size <= n) out.add(r(rng(), d)); return [...out].map((x) => x.toFixed(d)); };
