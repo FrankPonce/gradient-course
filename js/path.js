@@ -8,7 +8,11 @@
      fill  {prompt, code with ___, answers, extra, why}    ord {prompt, lines, extra, why}
      rank  {prompt, items:[in correct order], why}          match {prompt, pairs:[[a,b],...], why}
      bins  {prompt, bins:[names], items:[[text,binIndex]], why}
-     bug   {prompt, lines:[...], bug: lineIndex, why}       num {prompt, answer, tol, unit, code, why}
+     bug   {prompt, lines:[...], bug: lineIndex, why}       num {prompt, answer, tol, unit, code, stim, why}
+     tfj   {prompt, truth, jo:[correct justification, ...], stim, why}   (true/false plus the reason)
+     nums  {prompt, stim, fields:[{label, answer, tol, unit}], why}       (several numbers, e.g. read off a diagram)
+     tap   {prompt, svg (elements with data-pa="tap" data-t="id"), answer:[ids], single, why}
+     mcq with grid:true lays its options out as picture tiles (choose the right graph)
    Routes: #/path/<course>  #/learn/<course>/<nodeId> */
 (function () {
   const E = GR.esc, $ = (s, r = document) => r.querySelector(s);
@@ -21,7 +25,7 @@
   const KIND = { learn: "Learn", drill: "Drill", problem: "Problem", pr: "PR attempt", test: "Test", skip: "Skip-ahead exam" };
   const SKIP_PASS = 0.8;
   const ROLES = [["Data analyst", ["fnd", "ba", "ds"]], ["Data scientist", ["fnd", "ds", "ml", "ba", "sd"]], ["ML engineer", ["fnd", "ml", "ai", "sd", "lc"]], ["AI engineer", ["fnd", "ai", "ag", "sd"]], ["Business analyst", ["fnd", "ba", "fin"]], ["Software engineer", ["lc", "swe", "sd"]]];
-  const KIND_EX = { mcq: "Multiple choice", fill: "Fill the blanks", ord: "Order the lines", rank: "Rank", match: "Match pairs", bins: "Sort into groups", bug: "Find the bug", num: "Work it out", learn: "Watch and read" };
+  const KIND_EX = { tfj: "True/false + why", nums: "Fill in the numbers", tap: "Tap the diagram", mcq: "Multiple choice", fill: "Fill the blanks", ord: "Order the lines", rank: "Rank", match: "Match pairs", bins: "Sort into groups", bug: "Find the bug", num: "Work it out", learn: "Watch and read" };
   const fmtT = (s) => (s === undefined || s === null ? "–" : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`);
 
   const slug = (t) => String(t).toLowerCase().replace(/<[^>]+>/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
@@ -122,7 +126,7 @@
   };
   const host = () => $("#main");
   const pips = () => `<span class="lives" aria-label="${R.lives} lives left">${Array.from({ length: LIVES }, (_, i) => `<i class="${i < R.lives ? "on" : ""}"></i>`).join("")}</span>`;
-  const top = () => `<div class="ln-top"><button class="ln-x" data-pa="quit" aria-label="End session">${I.x}</button><div class="ln-rule" aria-label="Progress">${Array.from({ length: R.total }, (_, i) => `<i class="${R.cleared.has(i) ? "on" : ""}"></i>`).join("")}</div>${R.prev && R.prev.best ? `<span class="ln-pb num" title="Your best split">${I.clock}${fmtT(R.prev.best)}</span>` : ""}${pips()}</div>`;
+  const top = () => `<div class="ln-top"><button class="ln-x" data-pa="quit" aria-label="End session">${I.x}</button><div class="ln-rule" aria-label="Progress">${Array.from({ length: R.total }, (_, i) => `<i class="${R.cleared.has(i) ? "on" : ""}"></i>`).join("")}</div>${R.prev && R.prev.best ? `<span class="ln-pb num" title="Your best split">${I.clock}${fmtT(R.prev.best)}</span>` : ""}${R.c.noLives ? "" : pips()}</div>`;
   const codeHtml = (code) => `<pre class="ln-code">${E(code)}</pre>`;
   const render = () => {
     const it = R.items[R.pos], c = it.card, h = host(); R.st = { sel: null, slots: [], seq: [], answered: false, miss: 0 };
@@ -130,7 +134,7 @@
     if (c.k === "learn") { needCheck = false;
       body = `${c.title ? `<h2 class="ln-h">${E(c.title)}</h2>` : ""}<div class="ln-text">${c.text}</div>${c.anim ? `<div class="ln-viz" data-anim="${c.anim}"></div>` : ""}${c.viz ? `<div class="ln-viz"></div>` : ""}${c.code ? codeHtml(c.code) : ""}${c.try ? `<details class="ln-try"><summary>Try it yourself (optional)</summary><div class="ln-tryhost"></div></details>` : ""}`; }
     else if (c.k === "mcq") { const order = shuffle(c.opts.map((_, i) => i)); R.st.order = order;
-      body = `<p class="ln-prompt">${c.prompt}</p>${c.stim ? `<div class="ln-stim">${c.stim}</div>` : ""}${c.code ? codeHtml(c.code) : ""}<div class="ln-opts ${c.opts.some((o) => String(o).length > 34) ? "long" : ""}" role="radiogroup">${order.map((oi, j) => `<button class="ln-opt" role="radio" aria-checked="false" data-pa="sel" data-j="${j}"><span class="key">${j + 1}</span><span>${c.opts[oi]}</span></button>`).join("")}</div>`; }
+      body = `<p class="ln-prompt">${c.prompt}</p>${c.stim ? `<div class="ln-stim">${c.stim}</div>` : ""}${c.code ? codeHtml(c.code) : ""}<div class="ln-opts ${c.grid ? "grid" : c.opts.some((o) => String(o).length > 34) ? "long" : ""}" role="radiogroup">${order.map((oi, j) => `<button class="ln-opt" role="radio" aria-checked="false" data-pa="sel" data-j="${j}"><span class="key">${j + 1}</span><span>${c.opts[oi]}</span></button>`).join("")}</div>`; }
     else if (c.k === "fill") { const chips = shuffle(c.answers.concat(c.extra || []).map((t, i) => ({ t, i }))); R.st.chips = chips; R.st.slots = c.answers.map(() => null); let si = 0;
       body = `<p class="ln-prompt">${c.prompt}</p><pre class="ln-code fill">${E(c.code).replace(/___/g, () => { const n = si++; return `<button class="slot" data-pa="unslot" data-s="${n}" aria-label="Blank ${n + 1}"></button>`; })}</pre><div class="ln-chips">${chips.map((ch, j) => `<button class="tok" data-pa="chip" data-j="${j}">${E(ch.t)}</button>`).join("")}</div>`; }
     else if (c.k === "ord") { const bank = shuffle(c.lines.concat(c.extra || []).map((t, i) => ({ t, i }))); R.st.bank = bank;
@@ -142,7 +146,11 @@
     else if (c.k === "bins") { const its = shuffle(c.items.map((_, i) => i)); R.st.its = its; R.st.where = {};
       body = `<p class="ln-prompt">${c.prompt}</p><div class="bins-pool" data-drop="pool"></div><div class="bins" style="--n:${c.bins.length}">${c.bins.map((b, j) => `<div class="bin" data-pa="bin" data-drop="bin" data-b="${j}"><span class="bin-h">${E(b)}</span><div class="bin-in"></div></div>`).join("")}</div>`; }
     else if (c.k === "bug") { body = `<p class="ln-prompt">${c.prompt}</p><div class="bugcode" role="radiogroup">${c.lines.map((l, j) => `<button class="bugline" role="radio" aria-checked="false" data-pa="bsel" data-j="${j}"><span class="ln-no">${j + 1}</span><code>${E(l) || " "}</code></button>`).join("")}</div>`; }
-    else if (c.k === "num") { body = `<p class="ln-prompt">${c.prompt}</p>${c.code ? codeHtml(c.code) : ""}<label class="numin"><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Your answer" placeholder="Your answer">${c.unit ? `<span>${E(c.unit)}</span>` : ""}</label>`; }
+    else if (c.k === "tfj") { const order = shuffle(c.jo.map((_, i) => i)); R.st.order = order; R.st.tf = null;
+      body = `<p class="ln-prompt">${c.prompt}</p>${c.stim ? `<div class="ln-stim">${c.stim}</div>` : ""}<div class="tfj-tf" role="radiogroup" aria-label="True or false">${["True", "False"].map((t, j) => `<button class="tfb" role="radio" aria-checked="false" data-pa="tf" data-v="${j}">${t}</button>`).join("")}</div><p class="tfj-q">Because…</p><div class="ln-opts long" role="radiogroup">${order.map((oi, j) => `<button class="ln-opt" role="radio" aria-checked="false" data-pa="sel" data-j="${j}"><span class="key">${j + 1}</span><span>${c.jo[oi]}</span></button>`).join("")}</div>`; }
+    else if (c.k === "nums") { body = `<p class="ln-prompt">${c.prompt}</p>${c.stim ? `<div class="ln-stim">${c.stim}</div>` : ""}<div class="nums">${c.fields.map((f, j) => `<label class="numin sm"><span class="nl">${f.label}</span><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-j="${j}" placeholder="?">${f.unit ? `<span>${E(f.unit)}</span>` : ""}</label>`).join("")}</div>`; }
+    else if (c.k === "tap") { R.st.taps = new Set(); body = `<p class="ln-prompt">${c.prompt}</p>${c.stim ? `<div class="ln-stim">${c.stim}</div>` : ""}<div class="tap-host">${c.svg}</div><p class="tap-hint">${c.single ? "Tap one." : "Tap every one that applies. Tap again to clear."}</p>`; }
+    else if (c.k === "num") { body = `<p class="ln-prompt">${c.prompt}</p>${c.stim ? `<div class="ln-stim">${c.stim}</div>` : ""}${c.code ? codeHtml(c.code) : ""}<label class="numin"><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Your answer" placeholder="Your answer">${c.unit ? `<span>${E(c.unit)}</span>` : ""}</label>`; }
     else if (c.k === "say") { body = `<p class="ln-prompt">${c.prompt}</p><p class="say-tip">Answer out loud first, or type a few lines. Then compare.</p><textarea class="say-box" rows="4" spellcheck="false" aria-label="Your answer (optional)" placeholder="Your answer…"></textarea><button class="btn" data-pa="reveal">Reveal the model answer</button><div class="say-rev" hidden><div class="say-model">${c.model}</div><p class="say-q">Tick what you covered:</p>${c.checks.map((t, j) => `<label class="say-c"><input type="checkbox" data-j="${j}"><span>${t}</span></label>`).join("")}</div>`; }
     else if (c.k === "code") { const lang = codeLang(c); R.st.lang = lang; R.st.buf = {}; const v = c.v[lang];
       body = `<p class="ln-prompt">${c.prompt}</p><div class="code-lang" role="group" aria-label="Language">${["py", "js"].filter((l) => c.v[l]).map((l) => `<button class="btn sm ${l === lang ? "on" : ""}" data-pa="lang" data-l="${l}">${l === "py" ? "Python" : "JavaScript"}</button>`).join("")}</div><textarea class="code-box" rows="${Math.min(18, (v.starter.match(/\n/g) || []).length + 3)}" spellcheck="false" autocapitalize="off" aria-label="Your code">${E(v.starter)}</textarea><div class="code-row"><button class="btn" data-pa="runcode">Run tests</button><button class="btn" data-pa="giveup">Show the solution</button></div><div class="code-out" aria-live="polite"></div>`; }
@@ -153,7 +161,8 @@
       if (c.try) { const d = $(".ln-try", h); d.addEventListener("toggle", () => { const th = $(".ln-tryhost", h); if (d.open && !th.childElementCount && GR.diagrams[c.try]) GR.diagrams[c.try].mount(th); }); } }
     if (c.k === "ord") drawOrd(); if (c.k === "rank") drawRank(); if (c.k === "bins") drawBins();
     if (c.k === "code") { const ta = $(".code-box", h); ta.addEventListener("keydown", (e) => { if (e.key === "Tab") { e.preventDefault(); const a = ta.selectionStart; ta.setRangeText("  ", a, ta.selectionEnd, "end"); } }); }
-    if (c.k === "num") { const inp = $(".numin input", h); inp.addEventListener("input", () => (go().disabled = !inp.value.trim())); setTimeout(() => inp.focus(), 60); }
+    if (c.k === "num") { const inp = $(".numin input", h); inp.addEventListener("input", () => (go().disabled = !inp.value.trim())); setTimeout(() => inp.focus({ preventScroll: true }), 60); }
+    if (c.k === "nums") { const ins = Array.from(h.querySelectorAll(".nums input")); ins.forEach((inp) => inp.addEventListener("input", () => (go().disabled = ins.some((x) => !x.value.trim())))); }
     window.scrollTo(0, 0);
   };
   const codeLang = (c) => { const pref = localStorage.getItem("gradient.codelang") || "py"; return c.v[pref] ? pref : c.v.py ? "py" : "js"; };
@@ -179,15 +188,24 @@
     if (c.k === "bug") return R.st.sel === c.bug;
     if (c.k === "say") return Array.from(h.querySelectorAll(".say-c input")).filter((x) => x.checked).length >= Math.ceil(c.checks.length * 0.6);
     if (c.k === "code") return !!R.st.passed;
-    if (c.k === "num") { const v = parseFloat(String($(".numin input", h).value).replace(/[, ]/g, "")); return Number.isFinite(v) && Math.abs(v - c.answer) <= (c.tol || 0); }
+    if (c.k === "num") { const v = numVal($(".numin input", h).value); return Number.isFinite(v) && Math.abs(v - c.answer) <= (c.tol || 0); }
+    if (c.k === "tfj") return R.st.tf === (c.truth ? 0 : 1) && R.st.order[R.st.sel] === 0;
+    if (c.k === "nums") { R.st.fok = Array.from(h.querySelectorAll(".nums input")).map((x, j) => { const v = numVal(x.value), f = c.fields[j]; return Number.isFinite(v) && Math.abs(v - f.answer) <= (f.tol ?? c.tol ?? 0); }); return R.st.fok.every(Boolean); }
+    if (c.k === "tap") { const a = new Set(c.answer.map(String)); return a.size === R.st.taps.size && [...R.st.taps].every((t) => a.has(t)); }
     return true; };
-  const answerText = (c) => ({ mcq: () => c.opts[0], fill: () => c.answers.map((a) => `<code>${E(a)}</code>`).join(", "), ord: () => `<pre class="ln-code sm">${E(c.lines.join("\n"))}</pre>`, rank: () => c.items.join(" → "), match: () => "", bins: () => c.bins.map((b, j) => `<b>${E(b)}</b>: ${c.items.filter((it) => it[1] === j).map((it) => it[0]).join(", ")}`).join("<br>"), say: () => `<div class="say-model">${c.model}</div>`, code: () => `<pre class="ln-code sm">${E(c.v[R.st.lang || codeLang(c)].sol || "")}</pre>`, bug: () => `Line ${c.bug + 1}: <code>${E(c.lines[c.bug].trim())}</code>`, num: () => `<b>${c.answer.toLocaleString("en-US")}</b>${c.unit ? " " + E(c.unit) : ""}` }[c.k] || (() => ""))();
+  /* "0.25", "1/4", "−3", "1,200" and "25%" all parse */
+  const numVal = (t) => { const s = String(t).trim().replace(/[−–]/g, "-").replace(/[, ]/g, ""); const fr = /^(-?[\d.]+)\/([\d.]+)$/.exec(s); if (fr) return +fr[1] / +fr[2]; const pc = /^(-?[\d.]+)%$/.exec(s); if (pc) return +pc[1] / 100; return s === "" ? NaN : Number(s); };
+  const fmtN = (v) => (Number.isInteger(v) ? String(v) : String(+v.toFixed(4)));
+  const answerText = (c) => ({ tfj: () => `<b>${c.truth ? "True" : "False"}</b>, because ${c.jo[0]}`, nums: () => c.fields.map((f) => `${f.label} = <b>${fmtN(f.answer)}</b>`).join(" · "), tap: () => c.answerText || c.answer.join(", "), mcq: () => (c.grid ? "the highlighted one" : c.opts[0]), fill: () => c.answers.map((a) => `<code>${E(a)}</code>`).join(", "), ord: () => `<pre class="ln-code sm">${E(c.lines.join("\n"))}</pre>`, rank: () => c.items.join(" → "), match: () => "", bins: () => c.bins.map((b, j) => `<b>${E(b)}</b>: ${c.items.filter((it) => it[1] === j).map((it) => it[0]).join(", ")}`).join("<br>"), say: () => `<div class="say-model">${c.model}</div>`, code: () => `<pre class="ln-code sm">${E(c.v[R.st.lang || codeLang(c)].sol || "")}</pre>`, bug: () => `Line ${c.bug + 1}: <code>${E(c.lines[c.bug].trim())}</code>`, num: () => `<b>${c.answer.toLocaleString("en-US")}</b>${c.unit ? " " + E(c.unit) : ""}` }[c.k] || (() => ""))();
   const check = () => {
     const it = R.items[R.pos], c = it.card, ok = grade(), h = host(); R.st.answered = true;
     const first = !R.missed.has(it.i) && !R.cleared.has(it.i); if (first) R.graded++;
-    if (ok) { R.cleared.add(it.i); R.streak++; if (first) R.firstOk++; } else { R.missed.add(it.i); R.streak = 0; if (c.k !== "say") R.lives--; R.items.push({ card: c, i: it.i }); }
+    if (ok) { R.cleared.add(it.i); R.streak++; if (first) R.firstOk++; } else { R.missed.add(it.i); R.streak = 0; if (c.k !== "say" && !R.c.noLives) R.lives--; R.items.push({ card: c, i: it.i }); }
     const sk = c.skill || R.node.skill; if (sk && GR.skills[sk]) { GR.record({ skill: sk, diff: c.d || 2, also: [], gen: true }, ok); GR.game.answer({ skill: sk, diff: c.d || 2 }, ok); } GR.save();
-    if (c.k === "mcq") h.querySelectorAll(".ln-opt").forEach((b, j) => { b.disabled = true; if (R.st.order[j] === 0) b.classList.add("right"); else if (j === R.st.sel) b.classList.add("wrong"); });
+    if (c.k === "tfj") h.querySelectorAll(".tfb").forEach((b, j) => { b.disabled = true; if (j === (c.truth ? 0 : 1)) b.classList.add("right"); else if (j === R.st.tf) b.classList.add("wrong"); });
+    if (c.k === "nums") h.querySelectorAll(".nums .numin").forEach((l, j) => { l.querySelector("input").disabled = true; l.classList.add(R.st.fok[j] ? "right" : "wrong"); });
+    if (c.k === "tap") { const a = new Set(c.answer.map(String)); h.querySelectorAll(".tap-host [data-t]").forEach((g) => { const t = g.dataset.t, s = R.st.taps.has(t); g.classList.add(a.has(t) ? (s ? "right" : "miss") : s ? "wrong" : "dim"); }); }
+    if (c.k === "mcq" || c.k === "tfj") h.querySelectorAll(".ln-opt").forEach((b, j) => { b.disabled = true; if (R.st.order[j] === 0) b.classList.add("right"); else if (j === R.st.sel) b.classList.add("wrong"); });
     if (c.k === "fill") { drawFill(); h.querySelectorAll(".slot").forEach((s, k) => { s.disabled = true; s.classList.add(R.st.chips[R.st.slots[k]].t === c.answers[k] ? "right" : "wrong"); }); }
     if (c.k === "ord") { drawOrd(); h.querySelectorAll(".ord-ans .tok").forEach((b, k) => { b.disabled = true; b.classList.add(R.st.bank[R.st.seq[k]].t === c.lines[k] ? "right" : "wrong"); }); }
     if (c.k === "rank") { drawRank(); h.querySelectorAll(".rank .rk").forEach((b, k) => b.classList.add(R.st.seq[k] === k ? "right" : "wrong")); }
@@ -196,7 +214,7 @@
     if (c.k === "num") { const inp = $(".numin input", h); inp.disabled = true; inp.parentElement.classList.add(ok ? "right" : "wrong"); }
     const foot = $(".ln-foot", h); foot.classList.add(ok ? "ok" : "bad");
     $(".ln-verdict", h).innerHTML = `<span class="vstamp">${ok ? "Correct" : "Missed"}</span><div class="vtext">${ok ? `<b>${pickOne(PRAISE)}</b>` : c.k === "match" ? "<b>Mismatched pairs cost a life.</b>" : `<b>Answer:</b> ${answerText(c)}`}${c.why ? `<span>${c.why}</span>` : ""}</div>`;
-    $(".ln-top", h).outerHTML = top(); if (!ok) $(".lives", h).classList.add("hit");
+    $(".ln-top", h).outerHTML = top(); if (!ok && $(".lives", h)) $(".lives", h).classList.add("hit");
     const b = go(); b.disabled = false; b.textContent = "Continue"; b.focus({ preventScroll: true });
   };
   const next = () => {
@@ -263,7 +281,7 @@
     const b = e.target.closest("[data-pa]"); if (!b || b.disabled || suppress) return;
     const a = b.dataset.pa;
     if (a === "go") { e.preventDefault(); const c = C[b.dataset.c], node = findNode(c, b.dataset.id), i = c.nodes.indexOf(node), k = curIdx(c);
-      if (i > k) { b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); GR.game.toast("Finish the sessions before this one first."); return; }
+      if (i > k && !c.free) { b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); GR.game.toast("Finish the sessions before this one first."); return; }
       location.hash = `#/learn/${c.id}/${node.id}`; return; }
     if (!R) { if (a === "topath" || a === "quit") { e.preventDefault(); location.hash = "#/path/" + (GR.state.pathLast || "lc"); } return; }
     e.preventDefault();
@@ -283,7 +301,10 @@
         const ok = d.results.filter((r) => r.pass).length; R.st.passed = ok === d.results.length; go().disabled = !R.st.passed;
         const bad = d.results.find((r) => !r.pass);
         out.innerHTML = `<p class="${R.st.passed ? "code-ok" : "code-err"}"><b>${ok}/${d.results.length}</b> tests pass.${R.st.passed ? " Press Check." : ""}</p>${bad ? `<pre class="ln-code sm">input: ${E(JSON.stringify(bad.args))}\nexpected: ${E(JSON.stringify(bad.exp))}\n${bad.err ? "error: " + E(bad.err) : "got: " + E(JSON.stringify(bad.got))}</pre>` : ""}`; }); return; }
-    if (a === "sel") { R.st.sel = +b.dataset.j; h.querySelectorAll(".ln-opt").forEach((x, j) => { x.classList.toggle("sel", j === R.st.sel); x.setAttribute("aria-checked", j === R.st.sel); }); go().disabled = false; }
+    if (a === "sel") { R.st.sel = +b.dataset.j; h.querySelectorAll(".ln-opt").forEach((x, j) => { x.classList.toggle("sel", j === R.st.sel); x.setAttribute("aria-checked", j === R.st.sel); }); go().disabled = R.items[R.pos].card.k === "tfj" && R.st.tf === null; }
+    if (a === "tf") { R.st.tf = +b.dataset.v; h.querySelectorAll(".tfb").forEach((x, j) => { x.classList.toggle("sel", j === R.st.tf); x.setAttribute("aria-checked", j === R.st.tf); }); go().disabled = R.st.sel === null; }
+    if (a === "tap") { const c = R.items[R.pos].card, t = b.dataset.t; if (c.single) { R.st.taps = R.st.taps.has(t) ? new Set() : new Set([t]); } else if (R.st.taps.has(t)) R.st.taps.delete(t); else R.st.taps.add(t);
+      h.querySelectorAll(".tap-host [data-t]").forEach((g) => g.classList.toggle("on", R.st.taps.has(g.dataset.t))); go().disabled = !R.st.taps.size; }
     if (a === "bsel") { R.st.sel = +b.dataset.j; h.querySelectorAll(".bugline").forEach((x, j) => { x.classList.toggle("sel", j === R.st.sel); x.setAttribute("aria-checked", j === R.st.sel); }); go().disabled = false; }
     if (a === "chip") { const k = R.st.slots.indexOf(null); if (k < 0) return; R.st.slots[k] = +b.dataset.j; drawFill(); }
     if (a === "unslot") { R.st.slots[+b.dataset.s] = null; drawFill(); }
@@ -301,6 +322,7 @@
     if (e.target.tagName === "INPUT") { if (e.key === "Enter") { const g = go(); if (g && !g.disabled) { e.preventDefault(); g.click(); } } return; }
     const onItem = e.target.closest && e.target.closest(".rk, .tok, .ln-opt, .bugline, .rk-mv");
     if (e.key === "Enter" && !onItem) { const g = go() || $(".log-b .btn.primary", h); if (g && !g.disabled) { e.preventDefault(); g.click(); } }
+    else if ((e.key === "t" || e.key === "f") && h.querySelector(".tfb:not(:disabled)")) h.querySelectorAll(".tfb")[e.key === "t" ? 0 : 1].click();
     else if (/^[1-9]$/.test(e.key)) { const opts = h.querySelectorAll(".ln-opt, .bugline, .ln-chips .tok:not(:disabled), .ord-bank .tok:not(:disabled)"), b = opts[+e.key - 1]; if (b && !b.disabled) b.click(); }
     else if ((e.key === "ArrowUp" || e.key === "ArrowDown") && e.target.classList && e.target.classList.contains("rk")) { e.preventDefault(); const btn = e.target.querySelector(e.key === "ArrowUp" ? "[data-pa=rup]" : "[data-pa=rdn]"); if (btn && !btn.disabled) btn.click(); } });
 

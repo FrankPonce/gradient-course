@@ -448,3 +448,67 @@ pre,code,.ln-code,.chip-b,.ord-line,.slot,#ed,.av-code{font-variant-ligatures:no
 .skin-pv[data-pv="crypt"]{background:#151313;color:#D02A34;font-family:"Gothic Mix"} .skin-pv[data-pv="abyss"]{background:#0D1420;color:#3E8EDB} .skin-pv[data-pv="abyss"] span{font-family:"Cinzel",serif} .skin-pv[data-pv="forest"]{background:#0E1610;color:#6DB653} .skin-pv[data-pv="forest"] span{font-family:"IM Fell English",serif} .skin-pv[data-pv="ember"]{background:#16110D;color:#F07A1F} .skin-pv[data-pv="ember"] span{font-family:"Pirata One",serif} .skin-pv[data-pv="royal"]{background:#14101B;color:#A56BE0} .skin-pv[data-pv="royal"] span{font-family:"Cormorant Garamond",serif} .skin-pv[data-pv="ash"]{background:#141414;color:#CFC6B4}
 .ach-i{width:30px!important;height:30px!important;-webkit-mask:none!important;mask:none!important;background:none!important;display:grid!important;place-items:center;color:var(--mute);border:1px solid var(--rule);border-radius:8px} .ach .ach-svg{width:18px;height:18px} .ach.got .ach-i{color:var(--or);border-color:color-mix(in srgb,var(--or) 50%,var(--rule))}
 [hidden]{display:none!important}
+/* ---------- AA AI EXAM: new card kinds (tfj, nums, tap, picture mcq) ---------- */
+.tfj-tf{display:flex;gap:10px;margin:0 0 6px}
+.tfb{flex:1;max-width:200px;padding:14px 18px;border:1px solid var(--rule);border-radius:10px;background:var(--paper);color:var(--ink);font:700 17px var(--ui);cursor:pointer}
+.tfb:hover:not(:disabled){border-color:var(--mute);background:var(--card)}
+.tfb.sel{border-color:var(--or);box-shadow:inset 0 0 0 1px var(--or)}
+.tfj-q{font:600 13px var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:18px 0 8px}
+.nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.numin.sm{display:flex;padding:2px 12px}
+.numin.sm .nl{flex:none;min-width:58px;color:var(--ink2);font:600 14px var(--ui)}
+.numin.sm input{width:100%;min-width:0;font-size:18px;padding:7px 0}
+.tap-host,.ex-fig{border:1px solid var(--rule);border-radius:var(--r);background:var(--paper);padding:10px;overflow-x:auto}
+.tap-host svg,.ex-fig svg,.ln-stim svg,.ln-text svg{display:block;max-width:100%;height:auto;margin:0 auto}
+.tap-hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+.tap-host [data-t]{cursor:pointer}
+.tap-host [data-t] .hit{fill:var(--card);stroke:var(--mute);stroke-width:1.5;transition:fill .15s,stroke .15s}
+.tap-host [data-t]:hover .hit{stroke:var(--ink)}
+.tap-host [data-t].on .hit{fill:color-mix(in srgb,var(--or) 35%,var(--paper));stroke:var(--or);stroke-width:2.5}
+.tap-host [data-t].right .hit{fill:color-mix(in srgb,var(--green) 35%,var(--paper));stroke:var(--green);stroke-width:2.5}
+.tap-host [data-t].miss .hit{stroke:var(--green);stroke-width:2.5;stroke-dasharray:4 3}
+.tap-host [data-t].wrong .hit{fill:color-mix(in srgb,var(--bad) 35%,var(--paper));stroke:var(--bad);stroke-width:2.5}
+.tap-host [data-t].dim{opacity:.55}
+.ln-opts.grid{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.ln-opts.grid .ln-opt{flex-direction:column;align-items:stretch;padding:10px}
+.ln-opts.grid .ln-opt svg{width:100%;height:auto;display:block}
+.ln-text .ex-fig{margin:12px 0}
+.ln-text table.ex-t,.ln-stim table.ex-t,.exh table.ex-t{border-collapse:collapse;font:500 14px "JetBrains Mono",Consolas,monospace;margin:8px 0}
+.ex-t th,.ex-t td{border:1px solid var(--rule);padding:5px 10px;text-align:center}
+.ex-t th{color:var(--ink2);font-family:var(--ui);font-weight:700}
+.ex-f{font:500 15.5px "JetBrains Mono",Consolas,monospace;background:var(--code);color:var(--code-ink);padding:10px 14px;border-radius:8px;margin:10px 0;overflow-x:auto;white-space:pre-wrap}
+.ex-note{border-left:0;background:var(--card);border-radius:10px;padding:10px 14px;margin:10px 0;font-size:15.5px}
+/* exam hub */
+.exh .hero{align-items:flex-start}
+.exh-count{display:flex;gap:18px;align-items:flex-end}
+.exh-count b{font:800 54px/1 var(--ui);color:var(--or)}
+.exh-count span{color:var(--ink2);font-size:14px;max-width:22ch}
+.exh-days{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:12px 0 26px}
+.exh-day{background:var(--paper);border:1px solid var(--rule);border-radius:var(--r);padding:16px 18px}
+.exh-day.today{border-color:var(--or);box-shadow:inset 0 0 0 1px var(--or)}
+.exh-day h3{margin:0 0 2px;font:700 18px var(--ui)}
+.exh-day .dd{font-size:13px;color:var(--mute);margin:0 0 10px}
+.exh-day ul{list-style:none;padding:0;margin:0;display:grid;gap:4px}
+.exh-day li a{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--ink);text-decoration:none;padding:5px 8px;border-radius:7px}
+.exh-day li a:hover{background:var(--card)}
+.exh-day li a.done{color:var(--mute)}
+.exh-day li a .st{flex:none;font:700 11px var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.exh-day li a.done .st{color:var(--green)}
+.exh h2.exh-h{font:700 26px var(--goth);margin:30px 0 10px}
+.exh-topics{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
+.exh-t{background:var(--paper);border:1px solid var(--rule);border-radius:var(--r);padding:16px 18px}
+.exh-t h3{margin:0;font:700 17px var(--ui)}
+.exh-t p{margin:4px 0 10px;color:var(--ink2);font-size:13.5px}
+.exh-t .bar{height:5px;background:var(--rule);border-radius:3px;margin:0 0 10px}
+.exh-t .bar i{display:block;height:100%;background:var(--or);border-radius:3px}
+.exh-ses{display:flex;flex-wrap:wrap;gap:6px}
+.exh-ses a{font:600 12.5px var(--ui);padding:6px 10px;border:1px solid var(--rule);border-radius:8px;color:var(--ink);text-decoration:none}
+.exh-ses a:hover{border-color:var(--mute)}
+.exh-ses a.done{border-color:color-mix(in srgb,var(--green) 60%,var(--rule));color:var(--green)}
+.exh-ses a em{font-style:normal;color:var(--mute);margin-left:4px}
+.exh-row{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+.exh-sheet details{background:var(--paper);border:1px solid var(--rule);border-radius:var(--r);padding:12px 18px;margin:8px 0}
+.exh-sheet summary{cursor:pointer;font:700 16px var(--ui)}
+.exh-sheet .ex-f{font-size:14px}
+.exh-sheet p,.exh-sheet li{font-size:14.5px;line-height:1.55}
+@media (max-width:700px){.exh-count b{font-size:40px}.tfb{max-width:none}}
